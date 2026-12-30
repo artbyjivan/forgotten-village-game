@@ -35,9 +35,11 @@
 </div>
 <div id="actions"><button id="runBtn">RUN</button><button id="actBtn">E</button></div>
 <div id="overlay"><div id="panel"><h1>Escape the Village</h1><p>A young woman and her loyal friend are trapped in a remote village ruled by dangerous people. Explore the dusty lanes, avoid the guards, find your friend, recover the gate key and escape together.</p><p><b>Mission:</b> Find friend → collect the old gate key → reach the escape gate.<br><b>Controls:</b> WASD + mouse, Shift to run, E to interact. Mobile touch controls are available.</p><button id="start">START ADVENTURE</button></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script>
 (() => {
+document.getElementById("start").addEventListener("click",()=>{document.getElementById("overlay").style.display="none";});
+if(typeof THREE==="undefined"){document.getElementById("start").textContent="3D engine failed to load — refresh";return;}
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9db5a0); scene.fog=new THREE.Fog(0x9db5a0,35,105);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
 const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; document.body.appendChild(renderer.domElement);
