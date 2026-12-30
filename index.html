@@ -70,7 +70,7 @@ let hood=new THREE.Mesh(new THREE.BoxGeometry(2,1.1,1.3),mat(0x7b873c));hood.pos
 for(let x of [-1.15,1.15])for(let z of [-1,1]){let w=new THREE.Mesh(new THREE.CylinderGeometry(z===1?.55:.4,z===1?.55:.4,.3,12),mat(0x24231e));w.rotation.z=Math.PI/2;w.position.set(x,z===1?.65:.55,z);tractor.add(w)}
 tractor.position.set(-12,0,25);scene.add(tractor);
 function person(shirt,skin=0xd69b72){
- let g=new THREE.Group();let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.75,4,8),mat(shirt));torso.position.y=1.45;g.add(torso);
+ let g=new THREE.Group();let torso=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,1.15,10),mat(shirt));torso.position.y=1.45;g.add(torso);
  let head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(skin));head.position.y=2.25;g.add(head);
  let hair=new THREE.Mesh(new THREE.SphereGeometry(.37,12,9),mat(0x29201b));hair.scale.set(1,1.15,.9);hair.position.set(0,2.42,-.04);g.add(hair);
  for(let x of [-.19,.19]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.7,8),mat(0x493b36));leg.position.set(x,.48,0);g.add(leg)}
