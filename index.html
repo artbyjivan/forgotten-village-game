@@ -28,12 +28,12 @@
 </head>
 <body>
 <div id="hud"><div id="title">ESCAPE: THE FORGOTTEN VILLAGE</div><div id="mission">Mission 1: Find your friend near the old well.</div><div id="status">Health: ♥ ♥ ♥ &nbsp; Friend: Missing &nbsp; Keys: 0/1</div></div>
-<div id="help">W A S D — Move / drive<br>Shift — Run / accelerate<br>E — Interact / enter vehicle<br>Drag mouse — Look around<br>Stay away from patrols!</div>
+<div id="help">W A S D — Move / drive<br>Shift — Run / accelerate<br>Space — Jump<br>E — Interact / enter vehicle<br>Drag mouse — Look around<br>Stay away from patrols!</div>
 <div id="toast"></div><button id="interact">E — INTERACT</button>
 <div id="mobile">
 <button class="up" data-key="w">▲</button><button class="left" data-key="a">◀</button><button class="down" data-key="s">▼</button><button class="right" data-key="d">▶</button>
 </div>
-<div id="actions"><button id="runBtn">RUN</button><button id="actBtn">E</button></div>
+<div id="actions"><button id="runBtn">RUN</button><button id="jumpBtn">JUMP</button><button id="actBtn">E</button></div>
 <div id="overlay"><div id="panel"><h1>Escape the Village</h1><p>A young woman and her loyal friend are trapped in a remote village ruled by dangerous people. Explore the dusty lanes, avoid the guards, find your friend, recover the gate key and escape together.</p><p><b>Mission:</b> Find friend → collect the old gate key → reach the escape gate.<br><b>Controls:</b> WASD + mouse, Shift to run, E to interact. Mobile touch controls are available.</p><button id="start">START ADVENTURE</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script>
@@ -102,7 +102,7 @@ const friend=person(0x356c88);friend.position.set(-3,0,-12);scene.add(friend);
 let friendFound=false,keyFound=false,escaped=false,health=3,vehicle=null,lastHit=0;
 let keyMesh=new THREE.Mesh(new THREE.TorusGeometry(.28,.09,8,14),mat(0xffd45c));keyMesh.position.set(8,.8,28);keyMesh.rotation.x=Math.PI/2;scene.add(keyMesh);
 let guards=[];for(let i=0;i<6;i++){let g=person(0x423b32,0x9a6a4d);g.scale.setScalar(.92);g.position.set((i%2?1:-1)*(13+(i%3)*4),0,-5-i*8);scene.add(g);guards.push({g,base:g.position.clone(),phase:i*1.8})}
-let keys={},yaw=0,pitch=.2,drag=false,lastX=0,lastY=0,near=null,toastTimer;
+let keys={},yaw=0,pitch=.2,drag=false,lastX=0,lastY=0,near=null,toastTimer;\n// Lightweight browser physics: acceleration, friction, gravity, jumping and solid-house collision.\nlet verticalVelocity=0,onGround=true,moveVelocity=new THREE.Vector3();\nconst solidBuildings=[[-17,-13,3.8,3.3],[17,-12,3.8,3.3],[-19,10,3.8,3.3],[18,13,3.8,3.3],[-32,-2,3.8,3.3],[32,2,3.8,3.3]];\nfunction blockedAt(x,z){return solidBuildings.some(([bx,bz,rx,rz])=>Math.abs(x-bx)<rx&&Math.abs(z-bz)<rz);}\nfunction jump(){if(onGround&&!vehicle){verticalVelocity=7.2;onGround=false;}}\n$("jumpBtn").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
 const $=id=>document.getElementById(id);
 function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,2400)}
 function updateHud(){$('status').textContent=`Health: ${'♥ '.repeat(health)} &nbsp; Friend: ${friendFound?'Following':'Missing'} &nbsp; Keys: ${keyFound?'1':'0'}/1`;$('mission').textContent=escaped?'Mission complete: You escaped together!':!friendFound?'Mission 1: Find your friend near the old well.':!keyFound?'Mission 2: Find the old gate key near the parked tractor.':'Mission 3: Reach the village gate and escape!'}
@@ -117,7 +117,7 @@ function interact(){if(escaped)return;let p=player.position;
 }
 $('start').onclick=()=>{$('overlay').style.display='none';toast('Stay alert. The guards are patrolling the village.');};
 $('interact').onclick=interact;$('actBtn').onclick=interact;
-window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact()});
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();jump()}if(e.key.toLowerCase()==='e')interact()});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 $('runBtn').addEventListener('pointerdown',()=>keys.shift=true);['pointerup','pointerleave','pointercancel'].forEach(ev=>$('runBtn').addEventListener(ev,()=>keys.shift=false));
@@ -126,9 +126,23 @@ window.addEventListener('pointerup',()=>drag=false);
 window.addEventListener('pointermove',e=>{if(drag) {yaw-=(e.clientX-lastX)*.0045;pitch=Math.max(-.12,Math.min(.8,pitch+(e.clientY-lastY)*.0035));lastX=e.clientX;lastY=e.clientY}});
 let clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
- let forward=(keys.w?1:0)-(keys.s?1:0),side=(keys.d?1:0)-(keys.a?1:0),speed=vehicle?(keys.shift?17:10):(keys.shift?9:5.2);
- let dir=new THREE.Vector3(side,0,-forward);if(dir.length()>0){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(dir,speed*dt);player.rotation.y=Math.atan2(dir.x,dir.z)+Math.PI;if(vehicle){vehicle.position.x=player.position.x-dir.x*1.7;vehicle.position.z=player.position.z-dir.z*1.7;vehicle.rotation.y=player.rotation.y+Math.PI;}}
- player.position.x=THREE.MathUtils.clamp(player.position.x,-53,53);player.position.z=THREE.MathUtils.clamp(player.position.z,-73,65);
+ let forward=(keys.w?1:0)-(keys.s?1:0),side=(keys.d?1:0)-(keys.a?1:0);
+ let inputDir=new THREE.Vector3(side,0,-forward);
+ if(inputDir.length()>1)inputDir.normalize();
+ inputDir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ const maxSpeed=vehicle?(keys.shift?17:10):(keys.shift?9:5.2);
+ const desired=inputDir.multiplyScalar(maxSpeed);
+ // Acceleration and drag make movement feel weightier than instant position changes.
+ moveVelocity.x=THREE.MathUtils.damp(moveVelocity.x,desired.x,inputDir.lengthSq()>0?8:11,dt);
+ moveVelocity.z=THREE.MathUtils.damp(moveVelocity.z,desired.z,inputDir.lengthSq()>0?8:11,dt);
+ const oldX=player.position.x,oldZ=player.position.z;
+ const nextX=THREE.MathUtils.clamp(oldX+moveVelocity.x*dt,-53,53);
+ const nextZ=THREE.MathUtils.clamp(oldZ+moveVelocity.z*dt,-73,65);
+ if(!blockedAt(nextX,nextZ))player.position.x=nextX;else moveVelocity.x=0;
+ if(!blockedAt(player.position.x,nextZ))player.position.z=nextZ;else moveVelocity.z=0;
+ if(inputDir.lengthSq()>.01)player.rotation.y=Math.atan2(inputDir.x,inputDir.z)+Math.PI;
+ if(!vehicle){verticalVelocity-=19*dt;player.position.y+=verticalVelocity*dt;if(player.position.y<=0){player.position.y=0;verticalVelocity=0;onGround=true;}}
+ if(vehicle){vehicle.position.x=player.position.x-inputDir.x*1.7;vehicle.position.z=player.position.z-inputDir.z*1.7;vehicle.rotation.y=player.rotation.y+Math.PI;}
  if(!vehicle){guards.forEach(o=>{if(player.position.distanceTo(o.g.position)<2.5&&clock.elapsedTime-lastHit>1.7){health=Math.max(0,health-1);lastHit=clock.elapsedTime;toast('A guard spotted you! Keep your distance.');updateHud();if(health===0){health=3;player.position.set(0,0,5);toast('You were caught and escaped the patrol. Try again!');updateHud();}}});}
  if(friendFound&&!escaped){let target=player.position.clone().add(new THREE.Vector3(-1.4,0,1.5).applyAxisAngle(new THREE.Vector3(0,1,0),yaw));friend.position.lerp(target,Math.min(1,dt*3));friend.rotation.y=player.rotation.y}
  guards.forEach(o=>{let g=o.g;g.position.x=o.base.x+Math.sin(clock.elapsedTime*.65+o.phase)*4;g.position.z=o.base.z+Math.cos(clock.elapsedTime*.45+o.phase)*3;g.rotation.y=Math.sin(clock.elapsedTime+o.phase)});
