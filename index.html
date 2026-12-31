@@ -6,7 +6,7 @@
 <title>Escape: The Forgotten Village</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#172018;font-family:system-ui,Arial;color:#fff}
-  #hud{position:absolute;top:12px;left:12px;z-index:5;max-width:min(440px,calc(100vw - 24px));background:#101810d9;border:1px solid #8b9b76;border-radius:12px;padding:11px 14px;box-shadow:0 5px 20px #0008}
+  #hud{position:absolute;top:12px;left:12px;z-index:5;max-width:min(440px,calc(100vw - 24px));background:#101810e8;backdrop-filter:blur(8px);border:1px solid #8b9b76;border-radius:12px;padding:11px 14px;box-shadow:0 5px 20px #0008}
   #title{font-weight:900;letter-spacing:1.5px;color:#f3d18b;font-size:17px}
   #mission{font-size:13px;margin-top:5px;line-height:1.35}
   #status{font-size:12px;color:#c5d3b4;margin-top:5px}
@@ -40,16 +40,18 @@
 (() => {
 document.getElementById("start").addEventListener("click",()=>{document.getElementById("overlay").style.display="none";});
 if(typeof THREE==="undefined"){document.getElementById("start").textContent="3D engine failed to load — refresh";return;}
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0xb8c3b0); scene.fog=new THREE.Fog(0xb8c3b0,42,125);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xaebcb1); scene.fog=new THREE.Fog(0xaebcb1,48,145);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,250);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdce8ef,0x514332,1.45));
-const sun=new THREE.DirectionalLight(0xffe4c2,2.1);sun.position.set(-25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe4c2,2.1);sun.position.set(-25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;sun.shadow.bias=-0.00025;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-function noiseTexture(base,fleck,count=1800){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.fillStyle=base;x.fillRect(0,0,256,256);for(let i=0;i<count;i++){x.globalAlpha=Math.random()*.22;x.fillStyle=fleck;const r=Math.random()*3+1;x.fillRect(Math.random()*256,Math.random()*256,r,r)}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(8,8);t.anisotropy=4;return t}
-const dirtMat=new THREE.MeshStandardMaterial({map:noiseTexture("#82745a","#c1a77c"),roughness:1});
-const plasterMat=new THREE.MeshStandardMaterial({map:noiseTexture("#b79b79","#594a38",1200),roughness:1});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),dirtMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function noiseTexture(base,fleck,count=1800){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.fillStyle=base;x.fillRect(0,0,256,256);for(let i=0;i<count;i++){x.globalAlpha=Math.random()*.22;x.fillStyle=fleck;const r=Math.random()*3+1;x.fillRect(Math.random()*256,Math.random()*256,r,r)}x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(4,4);t.anisotropy=8;return t}
+const dirtMat=new THREE.MeshStandardMaterial({map:noiseTexture("#75684f","#b5a17b",4200),roughness:1,bumpMap:noiseTexture("#777777","#333333",2200),bumpScale:.12});
+const plasterMat=new THREE.MeshStandardMaterial({map:noiseTexture("#b79b79","#594a38",2600),roughness:1,bumpMap:noiseTexture("#888888","#333333",1800),bumpScale:.08});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180,48,48),dirtMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grassMat=mat(0x4d613b),dryGrass=mat(0x99834f);
+for(let i=0;i<720;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*145;if(Math.abs(x)<7.5)continue;const h=.12+Math.random()*.28;const blade=new THREE.Mesh(new THREE.ConeGeometry(.025,h,4),Math.random()>.55?grassMat:dryGrass);blade.position.set(x,h*.5,z);blade.rotation.z=(Math.random()-.5)*.5;scene.add(blade)}
 const roadMat=new THREE.MeshStandardMaterial({map:noiseTexture("#665a48","#c0a37a",2400),roughness:1});
 const road=new THREE.Mesh(new THREE.PlaneGeometry(13,150),roadMat);road.rotation.x=-Math.PI/2;road.position.y=.025;road.receiveShadow=true;scene.add(road);
 for(let i=0;i<95;i++){const x=(Math.random()-.5)*105,z=(Math.random()-.5)*125;if(Math.abs(x)<7)continue;const p=new THREE.Mesh(new THREE.DodecahedronGeometry(.08+Math.random()*.16,0),mat(i%2?0x6e6656:0x9b8a6b));p.position.set(x,.08,z);p.scale.y=.45;p.rotation.set(Math.random(),Math.random(),Math.random());p.receiveShadow=true;scene.add(p)}
@@ -60,10 +62,14 @@ function house(x,z,color){
  box(x,1,z-3.06,1.25,2,.12,0x30251d);
  for(let i=0;i<2;i++){let wx=x+(i?2.1:-2.1);box(wx,1.9,z-3.08,1,.85,.12,0x243b3d);box(wx,1.9,z-3.16,.07,.9,.08,0x5a4430)}
  box(x,3.05,z-3.12,7,.12,.18,0x60462f);
+ for(let j=0;j<5;j++){const plank=box(x-2.8+j*1.4,1.55,z-3.14,.07,2.9,.08,0x76583b);plank.rotation.z=(Math.random()-.5)*.035;}
+ for(let j=0;j<3;j++){const crack=box(x-2+j*1.8,2.1,z-3.145,.025,.65,.025,0x725a43);crack.rotation.z=.25}
 }
 house(-17,-13,0xb58c63);house(17,-12,0xb88d65);house(-19,10,0x9e7655);house(18,13,0xb99a70);house(-32,-2,0x9e805e);house(32,2,0xb08b62);
-for(let i=0;i<26;i++){let x=(Math.random()-.5)*110,z=(Math.random()-.5)*110;if(Math.abs(x)<9)continue;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,2.1,7),mat(0x59402a));trunk.position.set(x,1,z);trunk.castShadow=true;scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.6,8,7),mat(i%2?0x456b42:0x577448));crown.position.set(x,2.9,z);crown.castShadow=true;scene.add(crown)}
-let well=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.7,.8,12),mat(0x8d8170));well.position.set(-3,.4,-12);scene.add(well);
+for(let i=0;i<48;i++){let x=(Math.random()-.5)*125,z=(Math.random()-.5)*125;if(Math.abs(x)<10)continue;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.34,2.7,9),new THREE.MeshStandardMaterial({color:0x51402c,roughness:1}));trunk.position.set(x,1.35,z);trunk.castShadow=true;scene.add(trunk);for(let j=0;j<4;j++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15+Math.random()*.5,1),new THREE.MeshStandardMaterial({color:[0x344f32,0x405d38,0x536c3d][j%3],roughness:1}));crown.position.set(x+(Math.random()-.5)*1.25,2.8+Math.random()*1.5,z+(Math.random()-.5)*1.25);crown.scale.set(1.1,.85,1);crown.castShadow=true;scene.add(crown)}}
+let well=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.7,.8,16),new THREE.MeshStandardMaterial({color:0x827b6d,roughness:1}));well.position.set(-3,.4,-12);well.castShadow=true;well.receiveShadow=true;scene.add(well);
+for(let i=0;i<12;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(.25,.18,.12),mat(0xaaa08c));const a=i*Math.PI/6;stone.position.set(-3+1.48*Math.cos(a),.55,-12+1.48*Math.sin(a));stone.rotation.y=-a;scene.add(stone)}
+const wellRoof= new THREE.Group();for(let x of [-1.65,1.65]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,2.5,8),mat(0x503721));post.position.set(x,2,-12);wellRoof.add(post)}const beam=new THREE.Mesh(new THREE.BoxGeometry(3.7,.16,.18),mat(0x4c3524));beam.position.set(0,3.25,-12);wellRoof.add(beam);scene.add(wellRoof);
 let water=new THREE.Mesh(new THREE.CircleGeometry(1.25,12),mat(0x496e72));water.rotation.x=-Math.PI/2;water.position.set(-3,.83,-12);scene.add(water);
 box(0,2,-68,12,4,.7,0x503a27);box(-5.2,4.2,-68,.6,5,.8,0x4c3524);box(5.2,4.2,-68,.6,5,.8,0x4c3524);box(0,4.5,-68,11,.6,1,0x4c3524);
 let gateSign=box(0,5.1,-68,5,.7,.15,0xc49a50);
@@ -130,7 +136,7 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  let gateDist=player.position.distanceTo(new THREE.Vector3(0,0,-66));if(keyFound&&gateDist<6){near='gate';closest=gateDist}
  if(player.position.distanceTo(cart.position)<4||player.position.distanceTo(tractor.position)<4){closest=2;near='vehicle'}
  $('interact').textContent=near==='vehicle'?'E — DRIVE VEHICLE':near==='friend'?'E — TALK TO FRIEND':near==='key'?'E — PICK UP KEY':near==='gate'?'E — ESCAPE':'E — INTERACT';$('interact').style.display=closest<3.5&&near?'block':'none';
- let offset=new THREE.Vector3(Math.sin(yaw)*10,5.4+pitch*5,Math.cos(yaw)*10);let target=player.position.clone().add(new THREE.Vector3(0,1.3,0));camera.position.copy(target).add(offset);camera.lookAt(target);
+ let offset=new THREE.Vector3(Math.sin(yaw)*8.2,4.3+pitch*4,Math.cos(yaw)*8.2);let target=player.position.clone().add(new THREE.Vector3(0,1.3,0));camera.position.copy(target).add(offset);camera.lookAt(target);
  renderer.render(scene,camera);
 }
 updateHud();animate();
