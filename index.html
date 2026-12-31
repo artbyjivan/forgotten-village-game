@@ -82,7 +82,7 @@ let hood=new THREE.Mesh(new THREE.BoxGeometry(2,1.1,1.3),mat(0x7b873c));hood.pos
 for(let x of [-1.15,1.15])for(let z of [-1,1]){let w=new THREE.Mesh(new THREE.CylinderGeometry(z===1?.55:.4,z===1?.55:.4,.3,12),mat(0x24231e));w.rotation.z=Math.PI/2;w.position.set(x,z===1?.65:.55,z);tractor.add(w)}
 tractor.position.set(-12,0,25);scene.add(tractor);
 function person(shirt,skin=0xb98262){
- const g=new THREE.Group(),skinMat=mat(skin),cloth=mat(shirt),dark=mat(0x29231f),pants=mat(0x343633),boot=mat(0x241d18);
+ const g=new THREE.Group(),skinMat=mat(skin),cloth=mat(shirt),dark=mat(0x29231f),pants=mat(0x343633),boot=mat(0x241d18),legs=[],arms=[];
  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.34,.43,.9,12),cloth);torso.position.y=1.42;g.add(torso);
  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.22,10),skinMat);neck.position.y=1.96;g.add(neck);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.3,18,14),skinMat);head.scale.set(.88,1.12,.9);head.position.y=2.22;g.add(head);
@@ -90,17 +90,17 @@ function person(shirt,skin=0xb98262){
  for(const x of [-.115,.115]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),mat(0x171513));eye.position.set(x,2.25,.255);g.add(eye)}
  const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),skinMat);nose.scale.set(.7,1,.7);nose.position.set(0,2.17,.28);g.add(nose);
  for(const x of [-.19,.19]){
-  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.115,.72,10),pants);leg.position.set(x,.62,0);g.add(leg);
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.115,.72,10),pants);leg.position.set(x,.62,0);g.add(leg);legs.push(leg);
   const shoe=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.38),boot);shoe.position.set(x,.19,.08);g.add(shoe);
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.7,10),cloth);arm.position.set(x*2.25,1.45,0);arm.rotation.z=x>0?-.13:.13;g.add(arm);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.7,10),cloth);arm.position.set(x*2.25,1.45,0);arm.rotation.z=x>0?-.13:.13;g.add(arm);arms.push(arm);
   const hand=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),skinMat);hand.position.set(x*2.25,1.08,0);g.add(hand);
  }
- g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g;
+ g.userData.limbs={legs,arms};g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g;
 }
 const player=person(0x9d3150);player.position.set(0,0,5);scene.add(player);
 const friend=person(0x356c88);friend.position.set(-3,0,-12);scene.add(friend);
 let friendFound=false,keyFound=false,escaped=false,health=3,vehicle=null,lastHit=0;
-let keyMesh=new THREE.Mesh(new THREE.TorusGeometry(.28,.09,8,14),mat(0xffd45c));keyMesh.position.set(8,.8,28);keyMesh.rotation.x=Math.PI/2;scene.add(keyMesh);
+let keyMesh=new THREE.Mesh(new THREE.TorusGeometry(.28,.09,8,14),new THREE.MeshStandardMaterial({color:0xffd45c,metalness:.75,roughness:.2,emissive:0x9b5c08,emissiveIntensity:.8}));keyMesh.position.set(8,.8,28);keyMesh.rotation.x=Math.PI/2;scene.add(keyMesh);const keyLight=new THREE.PointLight(0xffc65b,1.8,7);keyLight.position.copy(keyMesh.position);scene.add(keyLight);
 let guards=[];for(let i=0;i<6;i++){let g=person(0x423b32,0x9a6a4d);g.scale.setScalar(.92);g.position.set((i%2?1:-1)*(13+(i%3)*4),0,-5-i*8);scene.add(g);guards.push({g,base:g.position.clone(),phase:i*1.8})}
 let keys={},yaw=0,pitch=.2,drag=false,lastX=0,lastY=0,near=null,toastTimer;\n// Lightweight browser physics: acceleration, friction, gravity, jumping and solid-house collision.\nlet verticalVelocity=0,onGround=true,moveVelocity=new THREE.Vector3();\nconst solidBuildings=[[-17,-13,3.8,3.3],[17,-12,3.8,3.3],[-19,10,3.8,3.3],[18,13,3.8,3.3],[-32,-2,3.8,3.3],[32,2,3.8,3.3]];\nfunction blockedAt(x,z){return solidBuildings.some(([bx,bz,rx,rz])=>Math.abs(x-bx)<rx&&Math.abs(z-bz)<rz);}\nfunction jump(){if(onGround&&!vehicle){verticalVelocity=7.2;onGround=false;}}\n$("jumpBtn").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
 const $=id=>document.getElementById(id);
@@ -124,7 +124,7 @@ $('runBtn').addEventListener('pointerdown',()=>keys.shift=true);['pointerup','po
 renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY});
 window.addEventListener('pointerup',()=>drag=false);
 window.addEventListener('pointermove',e=>{if(drag) {yaw-=(e.clientX-lastX)*.0045;pitch=Math.max(-.12,Math.min(.8,pitch+(e.clientY-lastY)*.0035));lastX=e.clientX;lastY=e.clientY}});
-let clock=new THREE.Clock();
+let clock=new THREE.Clock(),walkTime=0;\n// Small floating dust motes add depth to the sunlit village atmosphere.\nconst dustGeo=new THREE.BufferGeometry(),dustCount=110,dustPositions=new Float32Array(dustCount*3);\nfor(let i=0;i<dustCount;i++){dustPositions[i*3]=(Math.random()-.5)*70;dustPositions[i*3+1]=1+Math.random()*9;dustPositions[i*3+2]=(Math.random()-.5)*75;}\ndustGeo.setAttribute("position",new THREE.BufferAttribute(dustPositions,3));\nconst dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xe8d9b7,size:.055,transparent:true,opacity:.42,depthWrite:false}));scene.add(dust);
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
  let forward=(keys.w?1:0)-(keys.s?1:0),side=(keys.d?1:0)-(keys.a?1:0);
  let inputDir=new THREE.Vector3(side,0,-forward);
@@ -140,17 +140,17 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  const nextZ=THREE.MathUtils.clamp(oldZ+moveVelocity.z*dt,-73,65);
  if(!blockedAt(nextX,nextZ))player.position.x=nextX;else moveVelocity.x=0;
  if(!blockedAt(player.position.x,nextZ))player.position.z=nextZ;else moveVelocity.z=0;
- if(inputDir.lengthSq()>.01)player.rotation.y=Math.atan2(inputDir.x,inputDir.z)+Math.PI;
+ if(inputDir.lengthSq()>.01)player.rotation.y=Math.atan2(inputDir.x,inputDir.z)+Math.PI;\n const moving=inputDir.lengthSq()>.01&&onGround;walkTime+=dt*(moving?(keys.shift?13:8):2);\n const swing=moving?Math.sin(walkTime)*.48:0;\n player.userData.limbs.legs.forEach((limb,i)=>limb.rotation.x=i===0?swing:-swing);\n player.userData.limbs.arms.forEach((limb,i)=>limb.rotation.x=i===0?-swing*.65:swing*.65);\n player.position.y=Math.max(0,player.position.y);
  if(!vehicle){verticalVelocity-=19*dt;player.position.y+=verticalVelocity*dt;if(player.position.y<=0){player.position.y=0;verticalVelocity=0;onGround=true;}}
  if(vehicle){vehicle.position.x=player.position.x-inputDir.x*1.7;vehicle.position.z=player.position.z-inputDir.z*1.7;vehicle.rotation.y=player.rotation.y+Math.PI;}
  if(!vehicle){guards.forEach(o=>{if(player.position.distanceTo(o.g.position)<2.5&&clock.elapsedTime-lastHit>1.7){health=Math.max(0,health-1);lastHit=clock.elapsedTime;toast('A guard spotted you! Keep your distance.');updateHud();if(health===0){health=3;player.position.set(0,0,5);toast('You were caught and escaped the patrol. Try again!');updateHud();}}});}
  if(friendFound&&!escaped){let target=player.position.clone().add(new THREE.Vector3(-1.4,0,1.5).applyAxisAngle(new THREE.Vector3(0,1,0),yaw));friend.position.lerp(target,Math.min(1,dt*3));friend.rotation.y=player.rotation.y}
- guards.forEach(o=>{let g=o.g;g.position.x=o.base.x+Math.sin(clock.elapsedTime*.65+o.phase)*4;g.position.z=o.base.z+Math.cos(clock.elapsedTime*.45+o.phase)*3;g.rotation.y=Math.sin(clock.elapsedTime+o.phase)});
+ guards.forEach(o=>{let g=o.g;g.position.x=o.base.x+Math.sin(clock.elapsedTime*.65+o.phase)*4;g.position.z=o.base.z+Math.cos(clock.elapsedTime*.45+o.phase)*3;g.rotation.y=Math.sin(clock.elapsedTime+o.phase);const step=Math.sin(clock.elapsedTime*5+o.phase)*.18;g.userData.limbs.legs.forEach((limb,i)=>limb.rotation.x=i===0?step:-step);g.userData.limbs.arms.forEach((limb,i)=>limb.rotation.x=i===0?-step*.6:step*.6)});
  let closest=999;near=null;[[friend,'friend'],[keyMesh,'key'],[gateSign,'gate']].forEach(([obj,type])=>{if(obj.visible){let d=player.position.distanceTo(obj.position);if(d<closest){closest=d;near=type}}});
  let gateDist=player.position.distanceTo(new THREE.Vector3(0,0,-66));if(keyFound&&gateDist<6){near='gate';closest=gateDist}
  if(player.position.distanceTo(cart.position)<4||player.position.distanceTo(tractor.position)<4){closest=2;near='vehicle'}
  $('interact').textContent=near==='vehicle'?'E — DRIVE VEHICLE':near==='friend'?'E — TALK TO FRIEND':near==='key'?'E — PICK UP KEY':near==='gate'?'E — ESCAPE':'E — INTERACT';$('interact').style.display=closest<3.5&&near?'block':'none';
- let offset=new THREE.Vector3(Math.sin(yaw)*8.2,4.3+pitch*4,Math.cos(yaw)*8.2);let target=player.position.clone().add(new THREE.Vector3(0,1.3,0));camera.position.copy(target).add(offset);camera.lookAt(target);
+ // Smooth third-person camera follow.\n let offset=new THREE.Vector3(Math.sin(yaw)*8.2,4.3+pitch*4,Math.cos(yaw)*8.2);let target=player.position.clone().add(new THREE.Vector3(0,1.3,0));const cameraGoal=target.clone().add(offset);camera.position.lerp(cameraGoal,1-Math.exp(-5*dt));camera.lookAt(target);\n keyMesh.rotation.z+=dt*1.1;keyMesh.position.y=.8+Math.sin(clock.elapsedTime*2.5)*.12;keyLight.position.copy(keyMesh.position);keyLight.intensity=1.4+Math.sin(clock.elapsedTime*3)*.35;\n const dp=dustGeo.attributes.position;for(let i=0;i<dustCount;i++){let y=dp.array[i*3+1]+dt*.16;if(y>10)y=1;dp.array[i*3+1]=y;dp.array[i*3]+=Math.sin(clock.elapsedTime*.4+i)*dt*.08;}dp.needsUpdate=true;
  renderer.render(scene,camera);
 }
 updateHud();animate();
